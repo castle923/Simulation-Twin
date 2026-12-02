@@ -1,0 +1,48 @@
+/* 무채색 블랙 + 따뜻한 주황 강조 (레퍼런스 #1 Parasol 톤을 참고한 자체 팔레트)
+   대비(배경 #121214 기준): --text 16.7:1, --text-2 5.8:1, --text-3 3.3:1(장식·축 제목 전용), 주황 위 검정 글자 7.6:1 */
+:root {
+  --bg: #0A0A0B;
+  --surface: #121214;
+  --surface-2: #17181A;
+  --surface-3: #1E1F22;   /* 호버·활성 */
+  --border: #232427;
+  --border-2: #2E3034;
+  --text: #F2F2F3;
+  --text-2: #8A8F98;
+  --text-3: #62666E;
+
+  /* 강조: 주황·적색만 */
+  --accent: #FF7A1A;
+  --accent-ink: #0A0A0B;  /* 주황 위 글자 */
+  --accent-soft: rgb(255 122 26 / 0.14);
+  --danger: #FF4D4F;
+
+  /* 의미색(절제): 정상=밝은 무채, 주의=주황, 정보=청회 */
+  --ok: #E6E6E6;
+  --warn: #FF7A1A;
+  --info: #9DB4C8;
+
+  /* 객체 유형색 */
+  --c-forklift: #FFB020;
+  --c-agf: #FF7A1A;
+  --c-amr: #9DB4C8;
+  --c-worker: #E6E6E6;
+  --c-truck: #6E737C;
+
+  /* 데이터 계열 */
+  --series-1: #FF7A1A;
+  --series-2: #D4D6DA;
+  --series-3: #7F95A8;
+  --series-4: #3A3D42;
+
+  --radius: 12px;
+  --radius-sm: 8px;
+  --font: 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', 'Cascadia Mono', ui-monospace, monospace;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur: 220ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur: 0ms; }
+}

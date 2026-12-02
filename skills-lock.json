@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "anatomy": {
+      "commit": "1482e8469b0a9e0d8cc18ea2740a01423d29ae80",
+      "computedHash": "a9a04fcc6d8e5e8229657523b02779954821b31d630617cdb6457dfd34cd0993",
+      "skillPath": "SKILL.md",
+      "source": "wheresryan22/anatomy",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

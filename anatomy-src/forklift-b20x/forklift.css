@@ -1,0 +1,83 @@
+
+.iso{
+  --anatomy-page:#06141B;--anatomy-card:#0b1c25;--anatomy-text:#a9b4b6;--anatomy-strong:#CCD0CF;--anatomy-muted:#6f8188;
+  --anatomy-paper:#0b1c25;--anatomy-face:#11252f;--anatomy-top:#253745;
+  --anatomy-shade-0:#0f212b;--anatomy-shade-1:#142832;--anatomy-shade-2:#192f3b;--anatomy-shade-3:#1e3643;
+  --anatomy-lit-top:#34505f;--anatomy-lit-shade:#26404e;
+  --anatomy-hi:#CCD0CF;--anatomy-mid:#7f9196;--anatomy-lo:#4c606a;--anatomy-faint:#2c404b;--anatomy-lit:#ffffff;
+  --anatomy-halo:#01070a;--anatomy-halo-opacity:.9;--anatomy-dot:#CCD0CF;
+  --anatomy-mono:'Pretendard','Noto Sans KR','Malgun Gothic',ui-monospace,Consolas,monospace;
+  --fk-amber:#F5B400;--fk-tri:#8fdcff;
+}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--anatomy-page);color:var(--anatomy-text);font:13px/1.5 'Pretendard','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.fk{height:100vh;box-sizing:border-box;padding:8px;display:flex}
+.fk-figure{margin:0;flex:1;display:flex;min-width:0}
+.fk-plate{flex:1;display:flex;flex-direction:column;min-height:0;padding:10px 14px 10px;box-sizing:border-box;box-shadow:0 0 0 1px #253745}
+.fk-top,.fk-bottom{display:flex;justify-content:space-between;align-items:flex-start;gap:10px 16px;flex-wrap:wrap}
+.fk-title{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fk-fig{color:var(--anatomy-strong);font-weight:600;font-size:13px;letter-spacing:.01em}
+.fk-cgline{color:var(--anatomy-muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+.fk-cgline[data-warn]{color:#ff8a7a}
+.fk-ctl{display:flex;gap:8px;align-items:center}
+.fk-state{font-size:11.5px;color:var(--fk-amber);border:1px solid #4a3a10;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.fk-btn{font:inherit;font-size:12px;color:var(--anatomy-strong);background:#11252f;border:1px solid #33495a;border-radius:6px;padding:3px 12px;cursor:pointer}
+.fk-btn:hover{border-color:var(--anatomy-mid)}
+.fk-btn[aria-pressed="true"]{border-color:var(--fk-amber);color:var(--fk-amber)}
+.fk-btn:focus-visible,.fk-stage:focus-visible{outline:1px solid var(--anatomy-muted);outline-offset:4px}
+.fk-stage{flex:1;min-height:0;position:relative;touch-action:none}
+.fk-stage>.iso-svg{width:100%;height:100%;display:block;overflow:visible}
+.fk-info{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1 1 220px;max-width:430px}
+.fk-info b{color:var(--anatomy-strong);font-weight:600;font-size:12.5px}
+.fk-info span{color:var(--anatomy-muted);font-size:11.5px;line-height:1.45}
+.fk-readout{display:grid;grid-template-columns:repeat(4,minmax(64px,auto));gap:0 14px}
+.fk-cell{display:flex;flex-direction:column;align-items:flex-end}
+.fk-cell span{font-size:10.5px;color:var(--anatomy-muted)}
+.fk-cell b{font-size:13px;color:var(--anatomy-strong);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* 안전 황색 차체: 4톤 음영 */
+[data-name*="|y|"]{--anatomy-paper:#a47800;--anatomy-face:#c99200;--anatomy-top:#F5B400;
+  --anatomy-shade-0:#9e7300;--anatomy-shade-1:#b88600;--anatomy-shade-2:#d29a00;--anatomy-shade-3:#e6a800;
+  --anatomy-lit-top:#ffd04a;--anatomy-lit-shade:#f0b818;
+  --anatomy-hi:#3d2c00;--anatomy-mid:#5e4400;--anatomy-lo:#7c5a00;--anatomy-faint:#946c00;--anatomy-dot:#3d2c00}
+/* 타이어 고무 */
+[data-name*="|t|"]{--anatomy-paper:#070d11;--anatomy-top:#16212a;
+  --anatomy-shade-0:#070c10;--anatomy-shade-1:#0a1116;--anatomy-shade-2:#0d161c;--anatomy-shade-3:#111c23;
+  --anatomy-hi:#5b6b73;--anatomy-mid:#45545c;--anatomy-lo:#2d3a41;--anatomy-faint:#1f2a31}
+/* 배터리 케이스 */
+[data-name*="|b|"]{--anatomy-top:#2c4a5c;--anatomy-shade-0:#14303e;--anatomy-shade-1:#183746;--anatomy-shade-2:#1c3e4f;--anatomy-shade-3:#214658}
+/* 팔레트 목재, 골판지 상자 */
+[data-name*="|w|"]{--anatomy-paper:#3b3226;--anatomy-top:#7a6648;--anatomy-shade-0:#4a3d2c;--anatomy-shade-1:#54452f;--anatomy-shade-2:#5e4d35;--anatomy-shade-3:#67553a;
+  --anatomy-hi:#20180f;--anatomy-mid:#2e2418;--anatomy-lo:#3a2e20;--anatomy-faint:#46382a;--anatomy-dot:#20180f}
+[data-name*="|c|"]{--anatomy-paper:#5f4c33;--anatomy-top:#a68a5d;--anatomy-shade-0:#6e5a3c;--anatomy-shade-1:#7a6443;--anatomy-shade-2:#86704b;--anatomy-shade-3:#927b52;
+  --anatomy-hi:#2c2214;--anatomy-mid:#3d3020;--anatomy-lo:#4f3f2b;--anatomy-faint:#5d4b33;--anatomy-dot:#2c2214}
+/* 경광등 렌즈 */
+[data-name*="|l|"]{--anatomy-paper:#a85a00;--anatomy-top:#ffc23a;--anatomy-shade-0:#c06a00;--anatomy-shade-1:#d47a00;--anatomy-shade-2:#e88d00;--anatomy-shade-3:#ffa000;--anatomy-hi:#5a2e00;animation:fk-blink 1.1s ease-in-out infinite}
+@keyframes fk-blink{0%,100%{opacity:1}50%{opacity:.45}}
+.fk-led circle{fill:#6be0a0;opacity:1;animation:fk-blink 2.4s ease-in-out infinite}
+.fk-lane{fill:var(--fk-amber);opacity:.28}
+
+/* 호버 강조: 다른 부품은 어둡게(투명도 대신 밝기) */
+.fk-stage[data-focus] .iso-live [data-name]{filter:brightness(.45) saturate(.6)}
+.fk-stage .iso-live .iso-parts *{pointer-events:visiblePainted}
+.fk-stage{cursor:grab;user-select:none;-webkit-user-select:none}
+.fk-stage.fk-grab{cursor:grabbing}
+.fk-stage .fk-over{pointer-events:none}
+.fk-seg{display:inline-flex;gap:0}
+.fk-seg .fk-btn{border-radius:0;margin-left:-1px}
+.fk-seg .fk-btn:first-child{border-radius:6px 0 0 6px;margin-left:0}
+.fk-seg .fk-btn:last-child{border-radius:0 6px 6px 0}
+
+/* 안정 삼각형과 무게중심 (투시 표시) */
+.fk-overlay{pointer-events:none;transition:opacity .3s}
+.fk-tri{fill:var(--fk-tri);fill-opacity:.07;stroke:var(--fk-tri);stroke-width:1;stroke-linejoin:round}
+.fk-tri-axis{fill:none;stroke:var(--fk-tri);stroke-width:.5;opacity:.6}
+.fk-overlay [data-tridots] circle{fill:var(--fk-tri);opacity:.95}
+.fk-plumb{fill:none;stroke:#ff6b5b;stroke-width:.9}
+.fk-cg{fill:#06141B;stroke:#ff6b5b;stroke-width:1.2}
+.fk-cg-core{fill:#ff6b5b}
+.fk-cg-floor{fill:none;stroke:#ff6b5b;stroke-width:1}
+@media (max-width:640px){.fk-readout{grid-template-columns:repeat(4,minmax(56px,auto));gap:0 10px}.fk-fig{font-size:12px}}
+@media (prefers-reduced-motion:reduce){[data-name*="|l|"]{animation:none}.fk-overlay{transition:none}}
+/* 부품별 색 토큰이 turn 음영 램프로 이어지도록 램프를 부품 단위로 다시 계산 */
+.iso-live [data-name]:not([data-lit]){--tn-0:var(--anatomy-shade-0);--tn-1:var(--anatomy-shade-1);--tn-2:var(--anatomy-shade-2);--tn-3:var(--anatomy-shade-3);--tn-4:var(--anatomy-top)}

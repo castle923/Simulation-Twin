@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>FC-01 디지털 트윈 관제</title>
+  </head>
+  <body>
+    <div id="app">
+      <nav id="rail" class="rail" aria-label="주 메뉴"></nav>
+      <header id="topbar" class="panel-top"></header>
+      <aside id="left" class="panel panel-left" aria-label="장비 목록"></aside>
+      <section id="center" class="center" aria-label="3D 관제 화면">
+        <div id="scene"></div>
+        <div id="overlay" class="overlay"></div>
+      </section>
+      <aside id="right" class="panel panel-right" aria-label="AI 제안, 경보, 장비 상세"></aside>
+      <footer id="bottom" class="panel-bottom" aria-label="재생과 차트"></footer>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

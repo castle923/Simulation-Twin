@@ -1,0 +1,171 @@
+// 장비 제원. 근거는 research/02_지게차_로봇_제원데이터.md 9절.
+// 수치는 모두 숫자로 두고, 출처 없는 값은 assumed 맵에 true로 표시한다.
+// 단위: m, m/s, kg, s.
+
+export const SPECS = {
+  B20X: {
+    label: '유인 카운터밸런스 지게차 (밥캣 B20X-7P)',
+    type: 'forklift',
+    dims: { L: 2.125, W: 1.119, H: 2.01 }, // L은 포크면까지
+    forkLength: 1.07,
+    weight: 3461,
+    ratedLoad: 2000,
+    loadCenter: 0.5,
+    maxSpeed: 4.72, // 17 km/h
+    opLimit: 2.78, // 창고 내 운영 제한 10 km/h
+    liftSpeed: { loaded: 0.4, empty: 0.6 },
+    lowerSpeed: { loaded: 0.5, empty: 0.45 },
+    liftHeight: 3.3,
+    turnRadius: 1.886,
+    wheelbase: 1.495,
+    battery: { voltage: 48, Ah: 585, kWh: 28, desc: '48 V 585 Ah 납축/리튬 (약 28 kWh)' },
+    nav: '유인 운전 (실내 측위 태그로 위치 추정)',
+    sensors: ['충격 감지 가속도계', '착좌·안전벨트 센서', 'UWB 위치 태그', '텔레매틱스 단말'],
+    accel: 0.8,
+    decel: 1.5,
+    drainPerM: 0.004, // %/m
+    drainLiftPerM: 0.05, // %/m(인상 높이)
+    chargeRate: 0.05, // %/s
+    parts: [
+      { key: 'mast', name: '마스트', desc: '표준 2단 마스트. 하강 2.15 m, 상승 4.35 m, 최대 포크 높이 3.3 m' },
+      { key: 'fork', name: '포크·캐리지', desc: '정격 2,000 kg, 하중중심 500 mm. 틸트 전 5° / 후 7°' },
+      { key: 'counterweight', name: '카운터웨이트', desc: '후방 균형추. 자중 3,461 kg 중 큰 몫을 차지해 전도를 막는다' },
+      { key: 'battery', name: '배터리', desc: '48 V 585 Ah, 약 28 kWh' },
+      { key: 'driveAxle', name: '구동축', desc: '전륜 구동 모터. 최고 17 km/h' },
+      { key: 'steerAxle', name: '후륜 조향축', desc: '후륜 조향. 최소 회전반경 외측 1,886 mm' },
+      { key: 'guard', name: '오버헤드 가드', desc: '운전석 보호 가드. 높이 2,010 mm' },
+      { key: 'telematics', name: '텔레매틱스 유닛', desc: '위치·충격·가동 시간을 관제로 전송' },
+    ],
+    assumed: { opLimit: true, accel: true, decel: true, forkLength: true, drainPerM: true, drainLiftPerM: true, chargeRate: true },
+    sources: 'S1 Bobcat B20X-7 Plus 제원표 [확인됨]. 인상·하강 속도 단위는 mm/s로 해석 [추정]. 가감속·운영제한속도·배터리 소모율은 [가정]',
+  },
+
+  EKS215a: {
+    label: '무인지게차 (융하인리히 EKS 215a)',
+    type: 'agf',
+    dims: { L: 2.492, W: 1.1, H: 2.2 },
+    weight: 2000,
+    ratedLoad: 1500,
+    loadCenter: 0.6,
+    maxSpeed: 1.94, // 7 km/h
+    opLimit: 1.94,
+    liftSpeed: { loaded: 0.25, empty: 0.35 },
+    lowerSpeed: { loaded: 0.35, empty: 0.35 },
+    liftHeight: 6.0,
+    turnRadius: 2.033, // 대안 Linde L-MATIC AC 1.6 값
+    battery: { voltage: 24, Ah: 400, kWh: 9.6, desc: '24 V 리튬이온, 자동 충전 옵션' },
+    nav: '레이저 + 반사판 항법',
+    sensors: ['주행·하역 양방향 인원 보호 스캐너', '항법 레이저 스캐너', '차체 하부 안전 센서', '포크 팔레트 감지 센서'],
+    accel: 0.8,
+    decel: 1.5,
+    protectiveField: 2.5,
+    drainPerM: 0.006,
+    drainLiftPerM: 0.04,
+    chargeRate: 0.06,
+    parts: [
+      { key: 'mast', name: '마스트', desc: '최대 인상 6,000 mm' },
+      { key: 'fork', name: '포크·캐리지', desc: '정격 1,500 kg, 팔레트 감지 센서 내장' },
+      { key: 'scanner', name: '인원 보호 스캐너', desc: '주행·하역 양방향. 속도에 따라 보호 필드 길이를 바꾼다' },
+      { key: 'navLaser', name: '항법 레이저', desc: '마스트 상부 회전 레이저. 반사판으로 위치를 잡는다' },
+      { key: 'battery', name: '배터리', desc: '24 V 리튬이온. 자동 충전 접점' },
+      { key: 'driveWheel', name: '구동·조향륜', desc: '후방 단일 구동·조향륜. 최고 7 km/h' },
+      { key: 'controller', name: '차량 제어기', desc: '관제 시스템과 임무·상태를 주고받는다' },
+      { key: 'estop', name: '비상정지·경고등', desc: '차체 양측 비상정지 버튼과 청색 경고등' },
+    ],
+    assumed: {
+      dims: true, weight: true, liftSpeed: true, lowerSpeed: true, turnRadius: true, accel: true, decel: true,
+      protectiveField: true, drainPerM: true, drainLiftPerM: true, chargeRate: true, 'battery.Ah': true,
+    },
+    sources: 'S21·S22 Jungheinrich EKS 215a [확인됨: 하중·인상 높이·속도·전장·항법]. 폭·높이·인상속도·회전반경은 [가정](회전반경은 S23 Linde L-MATIC AC 1.6 대안 값)',
+  },
+
+  P800R: {
+    label: '선반 운반 AMR (긱플러스 P800R)',
+    type: 'amr',
+    dims: { L: 1.095, W: 0.83, H: 0.195 },
+    weight: 142,
+    ratedLoad: 1000,
+    maxSpeed: 2.3, // 무적재
+    maxSpeedLoaded: 2.0,
+    opLimit: 2.0,
+    liftHeight: 0.055,
+    liftTime: 4,
+    maxShelf: 1.02,
+    turnRadius: 0, // 제자리 회전
+    rotRate: 1.5, // rad/s
+    battery: { voltage: 48, Ah: 0, kWh: 0, desc: '약 10분 충전으로 1.5~2시간 운행' },
+    nav: '바닥 QR 격자 (셀 단위 직진 + 90° 제자리 회전)',
+    sensors: ['바닥 QR 카메라', '선반 QR 카메라', '전방 LiDAR', '범퍼 접촉 센서'],
+    accel: 0.8,
+    decel: 1.5,
+    drainPerM: 0.01,
+    chargeRate: 0.15,
+    parts: [
+      { key: 'drive', name: '구동모듈', desc: '좌우 차동 구동. 적재 2.0 m/s, 무적재 2.3 m/s' },
+      { key: 'turntable', name: '리프트 턴테이블', desc: '55 mm 들어 올리는 데 4 s. 선반을 돌리지 않고 몸체만 회전' },
+      { key: 'battery', name: '배터리', desc: '약 10분 충전 / 1.5~2시간 운행' },
+      { key: 'qrCam', name: 'QR 카메라', desc: '바닥 QR 격자와 선반 하부 코드를 읽는다' },
+      { key: 'lidar', name: 'LiDAR', desc: '전방 장애물 감지' },
+      { key: 'bumper', name: '범퍼', desc: '접촉 시 즉시 정지' },
+      { key: 'comm', name: '무선 통신 모듈', desc: '관제 서버와 임무·셀 예약을 주고받는다' },
+    ],
+    assumed: { rotRate: true, accel: true, decel: true, drainPerM: true, chargeRate: true, 'battery.voltage': true },
+    sources: 'S42 Geek+ P800R [확인됨: 하중·속도·리프트·치수·자중]. 충전 시간은 [추정: 검색 요약]. 가감속·회전 각속도는 [가정]',
+  },
+
+  worker: {
+    label: '보행 작업자',
+    type: 'worker',
+    dims: { L: 0.4, W: 0.6, H: 1.7 },
+    weight: 70,
+    ratedLoad: 20,
+    maxSpeed: 1.5,
+    walkSpeed: 1.2,
+    opLimit: 1.5,
+    turnRadius: 0,
+    battery: { desc: '해당 없음 (UWB 태그 배터리는 무시)' },
+    nav: '보행 (UWB 태그로 위치 추정)',
+    sensors: ['UWB 위치 태그'],
+    accel: 1.0,
+    decel: 2.0,
+    parts: [
+      { key: 'helmet', name: '안전모', desc: '낙하물 보호' },
+      { key: 'vest', name: '고시인성 조끼', desc: '지게차 운전자가 멀리서 알아보게 한다' },
+      { key: 'shoes', name: '안전화', desc: '발끝 보호' },
+      { key: 'tag', name: 'UWB 위치 태그', desc: '근접 경보에 쓰는 위치 신호' },
+      { key: 'scanner', name: '핸드 스캐너', desc: '집품·실사 바코드 스캔' },
+      { key: 'radio', name: '무전기', desc: '관제와 음성 연락' },
+    ],
+    assumed: { dims: true, maxSpeed: true, walkSpeed: true, accel: true, decel: true },
+    sources: '보행 속도는 [가정] (02 문서 10절: 평상 보행 속도 미확인)',
+  },
+
+  truck: {
+    label: '11톤 윙바디 트럭',
+    type: 'truck',
+    dims: { L: 10.2, W: 2.5, H: 3.8 },
+    weight: 10000,
+    ratedLoad: 11000,
+    maxSpeed: 22.2, // 80 km/h
+    yardSpeed: 2.0,
+    opLimit: 2.0,
+    turnRadius: 9,
+    palletCapacity: 16,
+    battery: { desc: '경유 (해당 없음)' },
+    nav: '유인 운전',
+    sensors: ['후방 카메라', '도크 접촉 센서'],
+    accel: 0.5,
+    decel: 1.0,
+    parts: [
+      { key: 'cab', name: '운전실', desc: '유인 운전' },
+      { key: 'body', name: '윙바디 적재함', desc: 'T-11 팔레트 최대 16장 (가정)' },
+      { key: 'door', name: '후방 도어', desc: '도크 레벨러와 맞닿는 면' },
+      { key: 'frontAxle', name: '앞바퀴 조향축', desc: '조향' },
+      { key: 'rearAxle', name: '뒷바퀴 구동축', desc: '구동' },
+      { key: 'tank', name: '연료 탱크', desc: '경유' },
+      { key: 'bumper', name: '후방 범퍼', desc: '도크 범퍼에 닿는 부분' },
+    ],
+    assumed: { dims: true, weight: true, maxSpeed: true, yardSpeed: true, turnRadius: true, palletCapacity: true, accel: true, decel: true },
+    sources: '국내 트럭 적재함 치수는 [미확인] (02 문서 10절). 모두 [가정]',
+  },
+};
