@@ -192,6 +192,11 @@ function createDetail(ctx) {
     ['battery', '배터리', (e) => (Number.isFinite(e.battery) ? `${Math.round(e.battery)}%` : null)],
     ['status', '상태', (e) => STATUS[e.status]?.label ?? e.status ?? null],
     ['task', '작업', (e) => e.task ?? '작업 없음'],
+    // 무인지게차 ROS 2 연동 상태 (다른 장비에선 행을 숨긴다)
+    ['control', '제어', (e) => (e.type !== 'agf' ? null : e.control === 'ros' ? 'ROS 2 (Nav2)' : ctx.sim?.state?.ros?.connected ? 'ROS 전환 대기(내부 작업 마무리 중)' : 'ROS 미연결(내부 경로)')],
+    ['rosStatus', 'Nav2 상태', (e) => (e.type !== 'agf' || e.control !== 'ros' ? null : e.rosState?.status ?? '상태 수신 전')],
+    ['rosOrder', '주문 · 단계', (e) => (e.type !== 'agf' || !e.rosState?.orderId ? null : `${e.rosState.orderId} · ${Number.isFinite(+e.rosState.step) ? +e.rosState.step + 1 : '–'}`)],
+    ['rosMsg', 'ROS 메시지', (e) => (e.type === 'agf' && e.rosState?.message ? e.rosState.message : null)],
     ['zone', '현재 구역', (e) => (e.zone ? ctx.state?.layout?.zones?.find((z) => z.id === e.zone)?.name ?? e.zone : '구역 밖')],
     ['odometer', '주행거리', (e) => (Number.isFinite(e.odometer) ? (e.odometer >= 1000 ? `${num(e.odometer / 1000, 2)} km` : `${num(e.odometer)} m`) : null)],
     ['hours', '가동 시간', (e) => (Number.isFinite(e.hours) ? `${num(e.hours, 1)} h` : null)],

@@ -196,6 +196,34 @@ export function createScene(container, { sim, bus }) {
     pathGeo.attributes.position.needsUpdate = true;
   }
 
+  // ── 무인지게차 ROS(Nav2) 전역 경로: 주황 점선, 오버레이와 무관하게 항상 표시 ──
+  const rosPlanMat = new THREE.LineDashedMaterial({ color: 0xff8a3d, dashSize: 0.6, gapSize: 0.35, transparent: true, opacity: 0.95, depthWrite: false });
+  const rosPlans = new Map(); // id → { line, ref }
+  function updateRosPlans(state) {
+    const seen = new Set();
+    for (const e of state.entities) {
+      if (e.type !== 'agf' || !e.rosPlan?.length) continue;
+      seen.add(e.id);
+      let p = rosPlans.get(e.id);
+      if (!p) {
+        const line = new THREE.Line(new THREE.BufferGeometry(), rosPlanMat);
+        line.frustumCulled = false; line.renderOrder = 3; line.name = `rosPlan:${e.id}`;
+        fx.add(line);
+        p = { line, ref: null };
+        rosPlans.set(e.id, p);
+      }
+      if (p.ref !== e.rosPlan) { // 새 Path 메시지가 오면 배열이 바뀐다
+        p.ref = e.rosPlan;
+        const pts = e.rosPlan.map(([x, z]) => new THREE.Vector3(x + ox, 0.09, z + oz));
+        p.line.geometry.dispose();
+        p.line.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+        p.line.computeLineDistances();
+      }
+      p.line.visible = true;
+    }
+    for (const [id, p] of rosPlans) if (!seen.has(id)) p.line.visible = false;
+  }
+
   // ── 소포 ──
   let parcelIM = null;
   const parcelMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
@@ -708,6 +736,7 @@ export function createScene(container, { sim, bus }) {
     if (!stat) return;
     stat.update(state, reduced ? 0 : dt);
     updateEntities(state, dt);
+    updateRosPlans(state);
     updateParcels(state.parcels || []);
     updateAlerts(state);
 

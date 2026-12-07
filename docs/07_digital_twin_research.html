@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>실제 디지털 트윈 조사 요약</title>
+<style>
+  :root{--bg:#0a0a0b;--s1:#121214;--s2:#17181a;--bd:#232427;--bd2:#2e3034;--tx:#f2f2f3;--tx2:#8a8f98;--tx3:#62666e;--ac:#ff7a1a;--acs:rgb(255 122 26/.14);--dg:#ff4d4f;--info:#9db4c8;--font:'Pretendard','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;--mono:'JetBrains Mono','Cascadia Mono',ui-monospace,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.55 var(--font);padding:28px 24px 48px}
+  main{max-width:1040px;margin:0 auto;display:grid;gap:18px}
+  header h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
+  header p{margin:0;color:var(--tx2);font-size:13px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .chip{font-size:11px;color:var(--tx2);border:1px solid var(--bd2);border-radius:999px;padding:2px 9px}
+  .chip b{color:var(--ac);font-weight:600}
+  section{background:var(--s1);border:1px solid var(--bd);border-radius:12px;padding:18px 18px 16px}
+  h2{font-size:15px;margin:0 0 2px}
+  .sub{color:var(--tx2);font-size:12px;margin:0 0 14px}
+  .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  svg text{font-family:var(--font)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  @media (max-width:760px){.grid2,.grid3{grid-template-columns:1fr}}
+  .kpi{background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:12px 14px}
+  .kpi .l{font-size:11px;color:var(--tx2)}
+  .kpi .v{font-size:30px;font-weight:700;line-height:1.15;margin:2px 0}
+  .kpi .v.ac{color:var(--ac)}
+  .kpi .d{font-size:12px;color:var(--tx2)}
+  .tag{display:inline-block;font-size:10px;border-radius:4px;padding:0 5px;margin-left:4px;vertical-align:1px;border:1px solid var(--bd2);color:var(--tx2)}
+  .tag.v{border-color:rgb(255 122 26/.5);color:var(--ac)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px 8px;border-top:1px solid var(--bd);vertical-align:top}
+  th{color:var(--tx2);font-weight:500;font-size:11px;border-top:none}
+  td.ok{color:var(--tx)} td.gap{color:var(--ac)}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+  ul.clean{margin:0;padding-left:18px;color:var(--tx)} ul.clean li{margin:3px 0} ul.clean li span{color:var(--tx2)}
+  .bar{height:10px;border-radius:5px;background:var(--s2);border:1px solid var(--bd);overflow:hidden;display:flex}
+  .bar i{display:block;height:100%}
+  footer{color:var(--tx3);font-size:11px}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>실제 디지털 트윈은 어떻게 동작하고, 어떤 화면을 쓰나</h1>
+  <p>물류센터·지게차·AMR 중심 웹 조사 요약 · 2026-12-07 · 상세: research/07, 07a, 07b</p>
+  <div class="chips">
+    <span class="chip"><b>재검증</b> 원문 다시 확인한 수치</span>
+    <span class="chip">검색요약 · 추정은 별도 표시</span>
+  </div>
+</header>
+
+<!-- 1. 아키텍처 -->
+<section>
+  <h2>1. 데이터가 흐르는 길</h2>
+  <p class="sub">현장 → 센서 → 엣지 → 메시징 → 데이터 → 모델 → 서비스. 제어는 대부분 사람 승인을 거쳐 돌아간다</p>
+  <svg viewBox="0 0 1000 250" width="100%" role="img" aria-label="디지털 트윈 7단계 데이터 흐름과 제어 귀환 경로">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="#62666e"/></marker>
+      <marker id="arA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="#ff7a1a"/></marker>
+    </defs>
+    <g font-size="12">
+      <!-- boxes: x step 140 -->
+      <g>
+        <rect x="6" y="40" width="122" height="96" rx="10" fill="#17181a" stroke="#2e3034"/>
+        <text x="67" y="64" text-anchor="middle" fill="#f2f2f3" font-weight="600" font-size="13">현장 자산</text>
+        <text x="67" y="86" text-anchor="middle" fill="#8a8f98">지게차 · AMR</text>
+        <text x="67" y="104" text-anchor="middle" fill="#8a8f98">컨베이어</text>
+        <text x="67" y="122" text-anchor="middle" fill="#8a8f98">작업자</text>
+      </g>
+      <g>
+        <rect x="146" y="40" width="122" height="96" rx="10" fill="#17181a" stroke="#2e3034"/>
+        <text x="207" y="64" text-anchor="middle" fill="#f2f2f3" font-weight="600" font-size="13">센서</text>
+        <text x="207" y="86" text-anchor="middle" fill="#8a8f98">UWB 위치</text>
+        <text x="207" y="104" text-anchor="middle" fill="#8a8f98">카메라 · LiDAR</text>
+        <text x="207" y="122" text-anchor="middle" fill="#8a8f98">텔레매틱스 · PLC</text>
+      </g>
+      <g>
+        <rect x="286" y="40" width="122" height="96" rx="10" fill="#17181a" stroke="#2e3034"/>
+        <text x="347" y="64" text-anchor="middle" fill="#f2f2f3" font-weight="600" font-size="13">엣지</text>
+        <text x="347" y="86" text-anchor="middle" fill="#8a8f98">정규화 · 필터</text>
+        <text x="347" y="104" text-anchor="middle" fill="#8a8f98">MQTT 브로커</text>
+      </g>
+      <g>
+        <rect x="426" y="40" width="122" height="96" rx="10" fill="#17181a" stroke="#2e3034"/>
+        <text x="487" y="64" text-anchor="middle" fill="#f2f2f3" font-weight="600" font-size="13">메시징</text>
+        <text x="487" y="86" text-anchor="middle" fill="#8a8f98">MQTT · OPC UA</text>
+        <text x="487" y="104" text-anchor="middle" fill="#8a8f98">Kafka · ROS 2</text>
+        <text x="487" y="122" text-anchor="middle" fill="#ff7a1a">VDA 5050</text>
+      </g>
+      <g>
+        <rect x="566" y="40" width="122" height="96" rx="10" fill="#17181a" stroke="#2e3034"/>
+        <text x="627" y="64" text-anchor="middle" fill="#f2f2f3" font-weight="600" font-size="13">데이터</text>
+        <text x="627" y="86" text-anchor="middle" fill="#8a8f98">시계열 DB</text>
+        <text x="627" y="104" text-anchor="middle" fill="#8a8f98">이벤트 로그</text>
+        <text x="627" y="122" text-anchor="middle" fill="#8a8f98">지식 그래프</text>
+      </g>
+      <g>
+        <rect x="706" y="40" width="122" height="96" rx="10" fill="#17181a" stroke="#2e3034"/>
+        <text x="767" y="64" text-anchor="middle" fill="#f2f2f3" font-weight="600" font-size="13">모델</text>
+        <text x="767" y="86" text-anchor="middle" fill="#8a8f98">3D 형상</text>
+        <text x="767" y="104" text-anchor="middle" fill="#8a8f98">시뮬레이션</text>
+        <text x="767" y="122" text-anchor="middle" fill="#8a8f98">AI 예측</text>
+      </g>
+      <g>
+        <rect x="846" y="40" width="148" height="96" rx="10" fill="rgb(255 122 26/.10)" stroke="#ff7a1a"/>
+        <text x="920" y="64" text-anchor="middle" fill="#f2f2f3" font-weight="600" font-size="13">서비스</text>
+        <text x="920" y="86" text-anchor="middle" fill="#8a8f98">모니터링 · 경보</text>
+        <text x="920" y="104" text-anchor="middle" fill="#8a8f98">what-if</text>
+        <text x="920" y="122" text-anchor="middle" fill="#8a8f98">최적화 권고</text>
+      </g>
+      <g stroke="#62666e" stroke-width="1.5" marker-end="url(#ar)">
+        <line x1="128" y1="88" x2="144" y2="88"/><line x1="268" y1="88" x2="284" y2="88"/><line x1="408" y1="88" x2="424" y2="88"/>
+        <line x1="548" y1="88" x2="564" y2="88"/><line x1="688" y1="88" x2="704" y2="88"/><line x1="828" y1="88" x2="844" y2="88"/>
+      </g>
+      <!-- 제어 귀환 -->
+      <path d="M920 138 V200 H520" fill="none" stroke="#ff7a1a" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <rect x="400" y="184" width="240" height="32" rx="16" fill="#121214" stroke="#ff7a1a"/>
+      <text x="520" y="205" text-anchor="middle" fill="#f2f2f3" font-weight="600">사람 승인 → WMS · 플릿 관리자</text>
+      <path d="M400 200 H67 V140" fill="none" stroke="#ff7a1a" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arA)"/>
+      <text x="230" y="194" text-anchor="middle" fill="#8a8f98" font-size="11">현장 하달</text>
+      <text x="760" y="194" text-anchor="middle" fill="#8a8f98" font-size="11">권고</text>
+      <text x="500" y="240" text-anchor="middle" fill="#62666e" font-size="11">트윈이 직접 명령하는 폐루프는 로봇 교통 관제 같은 좁은 범위에 그침</text>
+    </g>
+  </svg>
+</section>
+
+<!-- 2. 성숙도 + 어려움 -->
+<div class="grid2">
+  <section>
+    <h2>2. 현장은 어느 단계인가</h2>
+    <p class="sub">물류만 따로 낸 공식 통계는 없음 · 제품·사례 종합 추정</p>
+    <svg viewBox="0 0 460 190" width="100%" role="img" aria-label="트윈 성숙도 3단계: 모니터링형, 시뮬레이션형, 폐루프형">
+      <g font-size="12">
+        <rect x="0" y="20" width="200" height="150" rx="10" fill="rgb(255 122 26/.10)" stroke="#ff7a1a"/>
+        <text x="16" y="46" fill="#ff7a1a" font-weight="700" font-size="13">① 모니터링형</text>
+        <text x="16" y="70" fill="#f2f2f3">현재 상태 + 경보</text>
+        <text x="16" y="92" fill="#8a8f98">CJ대한통운 APOLO-D</text>
+        <text x="16" y="110" fill="#8a8f98">("1단계 모니터링")</text>
+        <text x="16" y="150" fill="#ff7a1a" font-size="11">대부분 여기</text>
+        <rect x="214" y="44" width="120" height="126" rx="10" fill="#17181a" stroke="#2e3034"/>
+        <text x="228" y="70" fill="#f2f2f3" font-weight="700" font-size="13">② 시뮬레이션</text>
+        <text x="228" y="92" fill="#8a8f98">설계·검증</text>
+        <text x="228" y="110" fill="#8a8f98">KION·Mega</text>
+        <text x="228" y="128" fill="#8a8f98">BMW</text>
+        <rect x="348" y="80" width="112" height="90" rx="10" fill="#17181a" stroke="#2e3034"/>
+        <text x="362" y="106" fill="#f2f2f3" font-weight="700" font-size="13">③ 폐루프</text>
+        <text x="362" y="128" fill="#8a8f98">로봇 교통만</text>
+        <text x="362" y="146" fill="#8a8f98">DeepFleet</text>
+      </g>
+    </svg>
+  </section>
+  <section>
+    <h2>3. 실패하는 이유</h2>
+    <p class="sub">Hexagon 2024 조사 순위, McKinsey 등</p>
+    <table>
+      <tr><th>순위</th><th>요인</th><th>현장 예</th></tr>
+      <tr><td class="num">1</td><td>데이터 품질</td><td style="color:var(--tx2)">UWB 오차 10~90 cm(벤더 주장), 금속 랙 다중경로</td></tr>
+      <tr><td class="num">2</td><td>시스템 통합</td><td style="color:var(--tx2)">WMS·플릿·텔레매틱스 형식이 제각각</td></tr>
+      <tr><td class="num">3</td><td>인력·데이터 분절</td><td style="color:var(--tx2)">부서별로 끊긴 데이터</td></tr>
+      <tr><td class="num">4</td><td>모델 유지보수</td><td style="color:var(--tx2)">레이아웃 바뀌면 모델도 수정</td></tr>
+    </table>
+  </section>
+</div>
+
+<!-- 4. 사례 -->
+<section>
+  <h2>4. 공개된 효과</h2>
+  <p class="sub">성격이 다른 수치를 구분해 표시</p>
+  <div class="grid3">
+    <div class="kpi"><div class="l">Amazon DeepFleet · 2025-06 <span class="tag v">재검증 · 실측</span></div><div class="v ac num">10%</div><div class="d">로봇 플릿 이동 시간 개선 · 300개 이상 시설</div></div>
+    <div class="kpi"><div class="l">Toyota MHE · Microsoft 블로그 2026-03 <span class="tag v">재검증 · 벤더 발표</span></div><div class="v num">30%+</div><div class="d">가상 창고 자율 지게차 학습 시간 단축</div></div>
+    <div class="kpi"><div class="l">BMW iFactory <span class="tag">예측치</span></div><div class="v num" style="color:var(--tx2)">30%</div><div class="d">계획 비용 절감 예상</div></div>
+  </div>
+</section>
+
+<!-- 5. 대시보드 -->
+<section>
+  <h2>5. 실제로 쓰는 대시보드: 2D가 운영, 3D가 계획</h2>
+  <p class="sub">제품 문서 종합 · 2D·3D를 직접 비교한 연구는 없음(추정)</p>
+  <div class="grid2">
+    <div>
+      <svg viewBox="0 0 460 210" width="100%" role="img" aria-label="2D 운영 관제 화면 구성 예시">
+        <rect x="1" y="1" width="458" height="208" rx="10" fill="#17181a" stroke="#2e3034"/>
+        <text x="16" y="24" fill="#f2f2f3" font-weight="600" font-size="13">운영 관제 · 2D 중심</text>
+        <rect x="16" y="36" width="270" height="160" rx="6" fill="#0a0a0b" stroke="#232427"/>
+        <g fill="#232427"><rect x="30" y="52" width="10" height="128"/><rect x="60" y="52" width="10" height="128"/><rect x="90" y="52" width="10" height="128"/><rect x="120" y="52" width="10" height="128"/></g>
+        <circle cx="48" cy="90" r="5" fill="#ffb020"/><circle cx="108" cy="140" r="5" fill="#ffb020"/>
+        <g fill="#9db4c8"><circle cx="200" cy="70" r="4"/><circle cx="230" cy="100" r="4"/><circle cx="185" cy="150" r="4"/><circle cx="250" cy="160" r="4"/></g>
+        <circle cx="108" cy="140" r="12" fill="none" stroke="#ff4d4f"/>
+        <text x="151" y="190" text-anchor="middle" fill="#62666e" font-size="10">평면도 + 장비 점 + 경보</text>
+        <g font-size="11">
+          <rect x="298" y="36" width="146" height="44" rx="6" fill="#121214" stroke="#232427"/><text x="308" y="54" fill="#8a8f98">UPH</text><text x="308" y="72" fill="#f2f2f3" font-weight="700" font-size="15">312</text>
+          <rect x="298" y="88" width="146" height="108" rx="6" fill="#121214" stroke="#232427"/>
+          <text x="308" y="106" fill="#8a8f98">로봇 목록 · 작업 대기열</text>
+          <g fill="#2e3034"><rect x="308" y="116" width="126" height="10" rx="3"/><rect x="308" y="134" width="126" height="10" rx="3"/><rect x="308" y="152" width="126" height="10" rx="3"/><rect x="308" y="170" width="90" height="10" rx="3"/></g>
+        </g>
+      </svg>
+      <ul class="clean" style="margin-top:10px">
+        <li>로봇 관제: Locus, OTTO, Open-RMF, Geek+ <span>· 평면도 + 목록 + KPI</span></li>
+        <li>지게차 텔레매틱스: Toyota, Crown, Linde, Hyster <span>· 가동률·충격·리프트 표</span></li>
+        <li>실내 위치: Pozyx, Sewio, Zebra <span>· 히트맵·이동 궤적·재생</span></li>
+      </ul>
+    </div>
+    <div>
+      <svg viewBox="0 0 460 210" width="100%" role="img" aria-label="3D 트윈 플랫폼 화면 구성 예시">
+        <rect x="1" y="1" width="458" height="208" rx="10" fill="#17181a" stroke="#2e3034"/>
+        <text x="16" y="24" fill="#f2f2f3" font-weight="600" font-size="13">트윈 플랫폼 · 3D 중심</text>
+        <rect x="16" y="36" width="80" height="160" rx="6" fill="#121214" stroke="#232427"/>
+        <text x="24" y="54" fill="#8a8f98" font-size="11">자산 트리</text>
+        <g fill="#2e3034"><rect x="24" y="64" width="62" height="8" rx="3"/><rect x="30" y="80" width="56" height="8" rx="3"/><rect x="30" y="96" width="56" height="8" rx="3"/><rect x="24" y="112" width="62" height="8" rx="3"/></g>
+        <rect x="104" y="36" width="230" height="160" rx="6" fill="#0a0a0b" stroke="#232427"/>
+        <g stroke="#4b5058" fill="#1e1f22">
+          <path d="M219 70 L299 110 L219 150 L139 110 Z"/>
+          <path d="M179 100 L199 90 L219 100 L199 110 Z" fill="#2e3034"/><path d="M179 100 L179 120 L199 130 L199 110Z" fill="#232427"/><path d="M219 100 L219 120 L199 130 L199 110Z" fill="#17181a"/>
+          <path d="M229 110 L249 100 L269 110 L249 120 Z" fill="#2e3034"/><path d="M229 110 L229 124 L249 134 L249 120Z" fill="#232427"/><path d="M269 110 L269 124 L249 134 L249 120Z" fill="#17181a"/>
+        </g>
+        <circle cx="249" cy="104" r="9" fill="none" stroke="#ff7a1a"/>
+        <text x="219" y="186" text-anchor="middle" fill="#62666e" font-size="10">3D 씬에서 선택</text>
+        <rect x="342" y="36" width="102" height="160" rx="6" fill="#121214" stroke="#ff7a1a"/>
+        <text x="350" y="54" fill="#8a8f98" font-size="11">상세 패널</text>
+        <text x="350" y="78" fill="#f2f2f3" font-weight="700" font-size="16">62%</text>
+        <g fill="#2e3034"><rect x="350" y="92" width="86" height="8" rx="3"/><rect x="350" y="108" width="86" height="8" rx="3"/><rect x="350" y="124" width="60" height="8" rx="3"/></g>
+        <path d="M335 104 H341" stroke="#ff7a1a" stroke-width="1.5"/>
+      </svg>
+      <ul class="clean" style="margin-top:10px">
+        <li>AWS IoT TwinMaker + Grafana <span>· 3D 씬 + 패널 연동</span></li>
+        <li>Azure Digital Twins 3D Scenes <span>· 아직 preview</span></li>
+        <li>NVIDIA Omniverse Mega, Siemens Plant Simulation <span>· what-if</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 6. 표준 -->
+<div class="grid2">
+  <section>
+    <h2>6. 화면 표준 ISA-101</h2>
+    <p class="sub">고성능 HMI · 2차 자료</p>
+    <ul class="clean">
+      <li>정상은 무채색, <b style="color:var(--ac)">색은 이상 상태에만</b></li>
+      <li>장비를 통째로 칠하지 않고 모양+색+문자 표시기를 옆에</li>
+      <li>배경은 밝은 회색 권장 <span>· 다크 권장 근거는 못 찾음</span></li>
+      <li>화면 계층 L1 개요 → L2 단위 → L3 상세 → L4 진단</li>
+    </ul>
+  </section>
+  <section>
+    <h2>7. 경보 표준 ISA-18.2</h2>
+    <p class="sub">2차 자료 기준 · 표준 원문(유료) 미재검증</p>
+    <table>
+      <tr><th>운전원 1인당 10분</th><th>판정</th></tr>
+      <tr><td class="num">≈1건</td><td>수용 가능</td></tr>
+      <tr><td class="num">≈2건</td><td>관리 가능 최대</td></tr>
+      <tr><td class="num" style="color:var(--dg)">10건 초과</td><td>경보 홍수</td></tr>
+    </table>
+    <p class="sub" style="margin:12px 0 6px">발생 경보의 우선순위 분포 목표</p>
+    <div class="bar" role="img" aria-label="낮음 80%, 중간 15%, 높음 5%"><i style="width:80%;background:#4b5058"></i><i style="width:15%;background:#ffb020"></i><i style="width:5%;background:#ff4d4f"></i></div>
+    <div style="display:flex;gap:14px;font-size:11px;color:var(--tx2);margin-top:6px">
+      <span><span class="dot" style="background:#4b5058"></span>낮음 80%</span><span><span class="dot" style="background:#ffb020"></span>중간 15%</span><span><span class="dot" style="background:#ff4d4f"></span>높음 5%</span>
+    </div>
+  </section>
+</div>
+
+<!-- 8. 비교 -->
+<section>
+  <h2>8. 우리 FC-01과 비교</h2>
+  <p class="sub"><span style="color:var(--ac)">주황</span> = 고칠 점</p>
+  <table>
+    <tr><th>항목</th><th>실제 현장</th><th>FC-01 지금</th></tr>
+    <tr><td>주 화면</td><td>운영은 2D 평면도</td><td class="gap">3D 중심 → 2D 평면도 추가</td></tr>
+    <tr><td>데이터 품질</td><td>센서 잡음·지연·누락이 핵심 난제</td><td class="gap">잡음 없는 합성 데이터 → 잡음·지연·누락 주입</td></tr>
+    <tr><td>경보</td><td>10분 경보율, 홍수 표시, 셸빙</td><td class="gap">시간당 25~36건(10분 4~6건), 묶음만 → 경보율·셸빙 추가</td></tr>
+    <tr><td>궤적</td><td>히트맵 + 이동 궤적 + 재생</td><td class="gap">히트맵 + 재생 → 이동 궤적 추가</td></tr>
+    <tr><td>메시지 형식</td><td>VDA 5050 · MQTT</td><td class="gap">내부 객체 → VDA 5050 내보내기</td></tr>
+    <tr><td>제어</td><td>권고 → 승인 → 하달</td><td class="ok">AI 제안 승인 후 반영 ✓</td></tr>
+    <tr><td>화면 계층</td><td>L1~L4</td><td class="ok">사이트·구역·객체 + Anatomy(L3) ✓</td></tr>
+    <tr><td>색</td><td>정상 무채색, 이상만 색</td><td class="ok">무채색 + 주황 강조 ✓ (다크는 사용자 선택)</td></tr>
+  </table>
+</section>
+
+<footer>출처: Amazon(aboutamazon.com 2025-06-30), Microsoft Cloud 블로그(2026-03-24), CJ뉴스룸(2022-10-26)은 원문 재검증. 그 외는 research/07a·07b의 등급 표기를 따름. 국내 관제 UI 원본 자료와 다수 제품 스크린샷은 직접 확인하지 못함.</footer>
+</main>
+</body>
+</html>

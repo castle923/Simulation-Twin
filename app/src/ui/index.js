@@ -58,6 +58,9 @@ function createTopbar(el, ctx) {
   const clockEl = h('time', { class: 'mono', 'aria-label': '시뮬레이션 시각' }, '06:00:00');
   const pillText = h('span', { text: '시뮬레이션 실행 중' });
   const pill = h('span', { class: 'status-chip run' }, h('i', { class: 'pulse-dot', 'aria-hidden': 'true' }), pillText);
+  // 무인지게차 ROS 2 연결 배지 (상태는 재생 중에도 실시간 sim 기준)
+  const rosText = h('span', { text: 'ROS 미연결(내부 경로)' });
+  const rosBadge = h('span', { class: 'badge tone-muted', title: '무인지게차 제어 방식', role: 'status' }, h('i', { class: 'dot', 'aria-hidden': 'true' }), rosText);
   const zoomText = h('b', { text: ZOOM_LABEL.site });
   const zoom = h('span', { class: 'zoom-level', title: '현재 확대 단계' }, '확대 ', zoomText);
   bus.on('zoomLevel', ({ level } = {}) => setText(zoomText, ZOOM_LABEL[level] ?? level ?? '–'));
@@ -113,6 +116,7 @@ function createTopbar(el, ctx) {
     kpiBox,
     h('div', { class: 'tb-right' },
       pill,
+      rosBadge,
       h('div', { class: 'seg', role: 'group', 'aria-label': '화면 모드' }, ...modeBtns),
       form,
       drawerBtn),
@@ -126,6 +130,11 @@ function createTopbar(el, ctx) {
       const st = !ctx.live ? 'replay' : speed === 0 ? 'paused' : 'run';
       setAttr(pill, 'class', `status-chip ${st}`);
       setText(pillText, st === 'replay' ? '재생 중' : st === 'paused' ? '일시정지' : '시뮬레이션 실행 중');
+      const ros = ctx.sim?.state?.ros ?? state.ros;
+      const on = !!ros?.connected, trying = !on && (ros?.status === 'connecting' || ros?.status === 'waiting');
+      setAttr(rosBadge, 'class', `badge ${on ? 'tone-ok' : trying ? 'tone-warn' : 'tone-muted'}`);
+      setText(rosText, on ? 'ROS 연결됨' : 'ROS 미연결(내부 경로)');
+      setAttr(rosBadge, 'title', on ? `무인지게차를 ROS 2 Nav2가 제어 (${ros.url ?? ''})` : `무인지게차는 내부 경로계획으로 주행${trying ? ' · 재연결 시도 중' : ''}`);
     },
   };
 }

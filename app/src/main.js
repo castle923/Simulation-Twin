@@ -4,10 +4,18 @@ import { bus } from './bus.js';
 import { createSim, SPECS } from './sim/index.js';
 import { createScene } from './scene/index.js';
 import { createUI } from './ui/index.js';
+import { createAgfBridge } from './ros/agfBridge.js';
 
 const sim = createSim({ seed: 42 });
 const ui = createUI(document.getElementById('app'), { sim, bus, SPECS });
 const scene = createScene(document.getElementById('scene'), { sim, bus });
+
+// 무인지게차 ROS 2 연결(rosbridge, 기본 ws://127.0.0.1:9091). ?ros=ws://호스트:포트 로 주소 변경, ?ros=off 로 끔.
+// 연결되지 않으면 무인지게차는 기존 내부 경로계획으로 움직인다.
+const rosParam = new URLSearchParams(location.search).get('ros');
+const rosUrl = rosParam && /^wss?:\/\/[^\s]+$/.test(rosParam) ? rosParam : undefined;
+const ros = rosParam === 'off' ? null : createAgfBridge({ sim, bus, ...(rosUrl ? { url: rosUrl } : {}) });
+ros?.start();
 
 let speed = 1;
 let live = true;
@@ -39,6 +47,7 @@ function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
   if (speed > 0) sim.step(dt * speed);
+  ros?.update(dt);
   if (live) viewState = sim.state;
   scene.update(viewState, dt);
   ui.update(viewState);
@@ -47,4 +56,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // 디버그·검증용
-window.__twin = { sim, bus };
+window.__twin = { sim, bus, ros };

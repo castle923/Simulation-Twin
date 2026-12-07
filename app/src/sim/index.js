@@ -4,7 +4,7 @@ import { SPECS } from './specs.js';
 import { createRng } from './rng.js';
 import { buildLayout, buildOccupancy, rackAccess, rackApproach, LEVEL_H, FORKLIFT_LIMIT } from './layout.js';
 import { astar, simplify, DX, DZ } from './path.js';
-import { CLEAR, buildClearance, buildPrims, primPose, primEnd, stackPrims, retreatPrims, bodyHits, posePrim } from './vehicle.js';
+import { CLEAR, buildClearance, buildPrims, primPose, primEnd, stackPrims, retreatPrims, bodyHits, forkHits, posePrim, MAST_GAP } from './vehicle.js';
 
 export { SPECS };
 
@@ -389,7 +389,7 @@ export function createSim({ seed = 42, preset = 'fc01' } = {}) {
       addEntity(`FL-0${i + 1}`, 'forklift', 'B20X', `FL-0${i + 1}`, park[i][0], park[i][1], { battery: fb[i], heading: -Math.PI / 2, _park: i, _overspeeder: i === 1 });
     }
     for (let i = 0; i < 2; i++) {
-      addEntity(`AGF-0${i + 1}`, 'agf', 'EKS215a', `AGF-0${i + 1}`, park[4 + i][0], park[4 + i][1], { battery: rng.range(35, 85), heading: -Math.PI / 2, _park: 4 + i });
+      addEntity(`AGF-0${i + 1}`, 'agf', 'EKS215a', `AGF-0${i + 1}`, park[4 + i][0], park[4 + i][1], { battery: rng.range(35, 85), heading: -Math.PI / 2, _park: 4 + i, control: 'internal', rosPlan: null, rosState: null });
     }
     for (let i = 0; i < 16; i++) {
       const p = L.pods[(i * 5 + 2) % L.pods.length];
@@ -607,6 +607,7 @@ export function createSim({ seed = 42, preset = 'fc01' } = {}) {
   }
 
   function thinkVehicle(e) {
+    if (e._wantRos) return; // ROS로 넘어갈 차량엔 새 내부 작업을 주지 않는다
     if (e.battery < BATT_LOW || e._force) return chargeJob(e);
     if (e.type === 'forklift' && unloadJob(e)) return;
     if (putawayJob(e)) return;
@@ -937,7 +938,7 @@ export function createSim({ seed = 42, preset = 'fc01' } = {}) {
 
   // 길을 막고 서 있는 놀고 있는 차량을 비킨다
   function nudge(o, e) {
-    if (o._q.length || o.type === 'truck' || o.type === 'worker') return;
+    if (o._q.length || o.type === 'truck' || o.type === 'worker' || o.control === 'ros') return;
     sideStep(o, e);
   }
 
@@ -1224,6 +1225,18 @@ export function createSim({ seed = 42, preset = 'fc01' } = {}) {
   }
 
   function stepEntity(e) {
+    if (e.type === 'agf') {
+      // 내부 작업을 마친 뒤에 ROS 제어로 넘긴다 (진행 중 작업의 점유·적재를 깨지 않게)
+      if (e._wantRos && !e._q.length) {
+        e._wantRos = false; e.control = 'ros';
+        e._cmd = null; e._v = 0; e._w = 0; e._prims = null; e.path = []; e._forkCmd = null; e.task = 'ROS 대기';
+      }
+      if (e.control === 'ros') {
+        rosStep(e);
+        if (state.t >= e._think) { e._think = state.t + 1; rosThink(e); }
+        return;
+      }
+    }
     for (let guard = 0; guard < 6; guard++) {
       let act = e._q[0];
       if (!act) {
@@ -1394,7 +1407,7 @@ export function createSim({ seed = 42, preset = 'fc01' } = {}) {
       if (s in sc) sc[s]++;
       if (VEH[e.type] || e.type === 'amr') {
         veh++;
-        if (e._q.length && e.status !== 'charging' && e.status !== 'idle') busy++;
+        if ((e._q.length || e._rosOrder) && e.status !== 'charging' && e.status !== 'idle') busy++;
       }
     }
     k.utilization = veh ? +(busy / veh).toFixed(3) : 0;
@@ -1414,7 +1427,7 @@ export function createSim({ seed = 42, preset = 'fc01' } = {}) {
     for (const key in s) if (s[key].length > 240) s[key].shift();
   }
 
-  const ENT_FIELDS = ['id', 'type', 'model', 'name', 'x', 'z', 'heading', 'speed', 'forkH', 'loaded', 'podId', 'battery', 'status', 'task', 'odometer', 'hours', 'impacts', 'nearMiss', 'zone'];
+  const ENT_FIELDS = ['id', 'type', 'model', 'name', 'x', 'z', 'heading', 'speed', 'forkH', 'loaded', 'podId', 'battery', 'status', 'task', 'odometer', 'hours', 'impacts', 'nearMiss', 'zone', 'control'];
   function snapshot() {
     const k = state.kpi;
     return {
@@ -1576,5 +1589,203 @@ export function createSim({ seed = 42, preset = 'fc01' } = {}) {
   kpiTick();
   snaps.push(snapshot()); times.push(0);
 
-  return { state, step, setLayout, findSku, approve, reject, ackAlert, snapshot, history, stats, _grids: () => G };
+  // ---------- ROS 2 제어 (무인지게차, ROS_CONTRACT.md) ----------
+  // control: 'internal' = sim 내부 경로계획, 'ros' = 마지막 cmd_vel을 삼륜 후륜조향 운동으로 적분.
+  // 여기 좌표는 모두 sim 기준(x, z, heading). ROS map 변환은 src/ros/frames.js 한 곳에서만 한다.
+  // cmd 의 w 는 ROS 각속도(yaw rate, 반시계 +). sim heading 은 yaw 의 부호 반대라 heading 변화 = -w.
+  state.ros = { connected: false, url: null };
+  const rosOut = [];
+  let rosOrderSeq = 0;
+  const KIN = { vmax: SPECS.EKS215a.maxSpeed, rmin: SPECS.EKS215a.turnRadius, acc: SPECS.EKS215a.accel, dec: SPECS.EKS215a.decel };
+  const CMD_TIMEOUT = 0.5; // s: cmd_vel 이 이보다 오래 없으면 감속 정지
+  const FORK_SLOW = 0.35; // m/s 이하 저속 접근 중에만 포크가 랙 칸에 들어가도 된다
+  const LOAD_AHEAD = 1.35; // 원점 ~ 팔레트 중심 (모델 포크 위 팔레트)
+  const nsOf = (e) => e.id.toLowerCase().replace('-', '_');
+  const agfByNs = (ns) => state.entities.find((e) => e.type === 'agf' && nsOf(e) === ns);
+  const clampAbs = (v, m) => Math.max(-m, Math.min(m, v));
+
+  function setConnected(on, url = null) {
+    state.ros.connected = !!on;
+    if (url) state.ros.url = url;
+    for (const e of state.entities) {
+      if (e.type !== 'agf') continue;
+      if (on) { if (e.control !== 'ros') e._wantRos = true; }
+      else { e._wantRos = false; if (e.control === 'ros') toInternal(e); }
+    }
+  }
+
+  // ROS 연결이 끊기면 내부 경로계획으로 돌아간다. 진행 중 주문은 내부 작업으로 이어 받는다.
+  function toInternal(e) {
+    e.control = 'internal'; e.rosPlan = null; e.rosState = null; e._cmd = null; e._v = 0; e._w = 0; e.speed = 0; e._stack = false;
+    const o = e._rosOrder;
+    e._rosOrder = null;
+    if (o) releaseOrder(o);
+    // 내부 경로계획은 축 방향 자세에서 출발한다: 가장 가까운 통행 노드·축 방향으로 정렬
+    const k = freeNode(vnode(e.x, e.z));
+    if (k >= 0) { e.x = k % G.veh.w; e.z = Math.floor(k / G.veh.w); }
+    e.heading = Math.round(e.heading / (Math.PI / 2)) * (Math.PI / 2);
+    e.path = []; e._prims = null; e._trail = [];
+    if (e.forkH > 0.3) e._q.push(fork(0.3, e.loaded ? 'unloading' : 'loading'));
+    if (e.loaded && o) {
+      const drop = o.steps.find((s) => s.type === 'drop');
+      if (drop && drop.loc) {
+        const loc = drop.loc;
+        loc._claim = true;
+        e.task = `적치 → ${loc.loc} (내부 경로로 이어서)`;
+        e._q.push(
+          goTo(() => locApproach(loc).node),
+          { a: 'fork', h: 0, status: 'unloading', hf: () => LEVEL_H[loc.level] },
+          stackAct(() => locApproach(loc), 'unloading'),
+          wait(3, 'unloading'),
+          run(() => { placeOnLoc(e, loc); }),
+          retreatAct('unloading'),
+          fork(0.15, 'unloading'),
+          run(() => { e.task = null; }),
+        );
+      }
+    }
+    if (!e._q.length) e.task = null;
+    e._think = 0;
+  }
+
+  function placeOnLoc(e, loc) {
+    const p = e._pallet || { sku: loc.sku, name: loc.name, qty: 0 };
+    loc.sku = p.sku; loc.name = p.name; loc.qty = loc.systemQty = p.qty; loc._claim = false;
+    e.loaded = false; e._pallet = null; stats.putaways++; zoneCount(e.x, e.z);
+  }
+
+  function releaseOrder(o) {
+    for (let i = o.done; i < o.steps.length; i++) {
+      const s = o.steps[i];
+      if (s.slot) s.slot._claim = false;
+      if (s.loc) s.loc._claim = false;
+    }
+  }
+
+  // 주문 단계의 차량 자세(포크가 화물에 들어간 상태). 접근(앞 1.5 m)·후진 이탈은 ROS task_manager 가 한다.
+  function stepPose(s) {
+    if (s.loc) {
+      const a = locApproach(s.loc), d = a.faceDist - MAST_GAP;
+      return { x: a.P[0] + a.n[0] * d, z: a.P[1] + a.n[1] * d, heading: Math.atan2(a.n[1], a.n[0]), forkH: LEVEL_H[s.loc.level], label: s.loc.loc };
+    }
+    if (s.slot) return { x: s.slot.x, z: s.slot.z - LOAD_AHEAD, heading: Math.PI / 2, forkH: 0.15, label: '입고 대기 팔레트' };
+    if (s.stow) return { x: s.stow.x, z: s.stow.z - LOAD_AHEAD, heading: Math.PI / 2, forkH: 0.15, label: s.stow.id };
+    return { x: s.park[0], z: s.park[1], heading: -Math.PI / 2, forkH: 0, label: '주차' };
+  }
+
+  // ROS 모드 작업 배정: 내부 배정(입고 → 랙 셔틀)과 같은 규칙으로 주문을 만들어 /fc01/orders 로 내보낸다
+  function rosThink(e) {
+    if (e._rosOrder || !state.ros.connected) return;
+    let steps = null, kind = null;
+    if (e.loaded && e._pallet) { // 실패 등으로 화물을 든 채 남았으면 적치만
+      const loc = pickEmpty(e, e);
+      if (loc) { steps = [{ type: 'drop', loc }]; kind = '적치'; }
+    }
+    if (!steps) {
+      const slot = staging.find((s) => s.pallet && !s._claim);
+      const loc = slot && pickEmpty(e, slot);
+      if (slot && loc) { steps = [{ type: 'pick', slot }, { type: 'drop', loc }]; kind = '적치'; }
+    }
+    if (!steps) {
+      let empty = 0;
+      for (const l of state.inventory) if (!l.sku) empty++;
+      const stow = stationsOf('stow')[0];
+      const cands = empty <= 40 && stow ? state.inventory.filter((l) => l.sku && !l._claim && canReach(e, l) && accessible(l)) : [];
+      if (cands.length) { steps = [{ type: 'pick', loc: rng.pick(cands) }, { type: 'drop', stow }]; kind = '보충 출고'; }
+    }
+    if (!steps && !e._parked) {
+      const q = state.layout.parking[e._park % state.layout.parking.length];
+      steps = [{ type: 'park', park: [Math.round(q[0]), Math.round(q[1])] }]; kind = '주차';
+    }
+    if (!steps) return;
+    for (const s of steps) { if (s.slot) s.slot._claim = true; if (s.loc) s.loc._claim = true; }
+    const orderId = `ORD-${e.id}-${pad(++rosOrderSeq, 4)}`;
+    e._rosOrder = { orderId, kind, steps, done: 0, t: state.t };
+    e._parked = kind === '주차';
+    e.task = `ROS ${kind} 주문 ${orderId}`;
+    rosOut.push({ orderId, agf: nsOf(e), steps: steps.map((s) => ({ type: s.type, ...stepPose(s) })) });
+  }
+
+  function applyStep(e, s) {
+    if (s.type === 'pick' && s.slot) {
+      e.loaded = true; e._pallet = s.slot.pallet; s.slot.pallet = null; s.slot._claim = false;
+    } else if (s.type === 'pick' && s.loc) {
+      const loc = s.loc;
+      if (loc.qty !== loc.systemQty) inventoryAlert(loc, e);
+      e.loaded = true; e._pallet = { sku: loc.sku, name: loc.name, qty: loc.qty };
+      loc.sku = loc.name = null; loc.qty = loc.systemQty = 0; loc._claim = false; loc._flagged = false;
+    } else if (s.type === 'drop' && s.loc) placeOnLoc(e, s.loc);
+    else if (s.type === 'drop' && s.stow) { e.loaded = false; e._pallet = null; stats.replenish++; }
+  }
+
+  // /fc01/agf_state: step 은 0부터 센 "지금 하는 단계". step 이 넘어가면 앞 단계 완료, DONE 이면 전부 완료.
+  function setRosState(ns, st) {
+    const e = agfByNs(ns);
+    if (!e || !st) return;
+    e.rosState = { status: st.status ?? null, orderId: st.orderId ?? null, step: st.step ?? null, message: st.message ?? '', t: st.t ?? null };
+    const o = e._rosOrder;
+    if (!o || st.orderId !== o.orderId) return;
+    const upto = st.status === 'DONE' ? o.steps.length : Math.max(0, Math.min(Number(st.step) || 0, o.steps.length));
+    while (o.done < upto) applyStep(e, o.steps[o.done++]);
+    if (st.status === 'DONE') { e._rosOrder = null; e.task = null; e.rosPlan = null; }
+    else if (st.status === 'FAILED') {
+      releaseOrder(o);
+      e._rosOrder = null; e.rosPlan = null;
+      e.task = `ROS 주문 실패: ${st.message || o.orderId}`; // 실패는 AGF 상세의 ROS 상태로 보인다
+    } else e.task = `ROS ${o.kind} ${o.orderId} · ${st.status} · 단계 ${(Number(st.step) || 0) + 1}/${o.steps.length}`;
+  }
+
+  // cmd_vel 적분: 속도 ≤ 1.94 m/s, 곡률 ≤ 1/2.033 m⁻¹(제자리 회전 불가), 가감속 한계, 0.5 s 무명령 시 감속 정지.
+  // 차체가 랙·벽과 겹치게 되는 이동은 거부하고 정지 + 경보.
+  function rosStep(e) {
+    const c = e._cmd;
+    const fresh = c && state.t - c.t <= CMD_TIMEOUT + 1e-9;
+    const vT = fresh ? clampAbs(c.v, KIN.vmax) : 0;
+    const v0 = e._v || 0;
+    const braking = Math.abs(vT) < Math.abs(v0) || vT * v0 < 0;
+    const lim = (braking ? KIN.dec : KIN.acc) * DT;
+    const v = v0 + clampAbs(vT - v0, lim);
+    const w = fresh ? clampAbs(c.w, Math.abs(v) / KIN.rmin) : 0;
+    const dh = -w * DT, hm = e.heading + dh / 2;
+    const nx = e.x + v * Math.cos(hm) * DT, nz = e.z + v * Math.sin(hm) * DT, nh = ang(e.heading + dh);
+    const slow = Math.abs(v) <= FORK_SLOW && !!e._rosOrder;
+    if (v !== 0 && (bodyHits(blockedCell, nx, nz, nh) || (!slow && forkHits(blockedCell, nx, nz, nh)))) {
+      e._v = 0; e._w = 0; e.speed = 0; e._vx = e._vz = 0;
+      e.status = 'fault';
+      alert('warn', 'impact', `${e.id}:ros-reject`, `ROS 명령 거부: ${e.name} 이동하면 차체가 랙·벽과 겹침 → 정지`, [e], nx, nz);
+      stats.rosRejects = (stats.rosRejects || 0) + 1;
+    } else {
+      const moved = Math.hypot(nx - e.x, nz - e.z);
+      e._vx = (nx - e.x) / DT; e._vz = (nz - e.z) / DT;
+      e.x = nx; e.z = nz; e.heading = nh;
+      e._v = v; e._w = w; e.speed = Math.abs(v);
+      e._stack = slow && forkHits(blockedCell, e.x, e.z, e.heading);
+      e.odometer += moved; stats.totalDist += moved;
+      if (!e.loaded) stats.emptyDist += moved;
+      e.battery = Math.max(0, e.battery - moved * SPECS[e.model].drainPerM);
+      const st = e.rosState && e.rosState.status;
+      e.status = e.speed > 0.05 ? 'moving' : st === 'FORK' ? 'loading' : st === 'FAILED' ? 'fault' : st === 'NAVIGATING' ? 'waiting' : 'idle';
+    }
+    if (e._forkCmd != null) {
+      const sp = SPECS[e.model], h = Math.max(0, Math.min(sp.liftHeight, e._forkCmd)), up = h > e.forkH;
+      const rate = up ? (e.loaded ? sp.liftSpeed.loaded : sp.liftSpeed.empty) : e.loaded ? sp.lowerSpeed.loaded : sp.lowerSpeed.empty;
+      const d = h - e.forkH, s = Math.min(Math.abs(d), rate * DT);
+      e.forkH += Math.sign(d) * s;
+      if (up) e.battery = Math.max(0, e.battery - s * sp.drainLiftPerM * (e.loaded ? 1 : 0.4));
+      if (s > 0 && e.speed <= 0.05) e.status = 'loading';
+    }
+  }
+
+  const ros = {
+    setConnected,
+    nsOf,
+    agfs: () => state.entities.filter((e) => e.type === 'agf'),
+    cmd(ns, v, w) { const e = agfByNs(ns); if (e) e._cmd = { v: +v || 0, w: +w || 0, t: state.t }; },
+    forkCmd(ns, h) { const e = agfByNs(ns); if (e && Number.isFinite(+h)) e._forkCmd = +h; },
+    setPlan(ns, pts) { const e = agfByNs(ns); if (e) e.rosPlan = pts && pts.length ? pts : null; },
+    setState: setRosState,
+    takeOrders: () => rosOut.splice(0, rosOut.length),
+  };
+
+  return { state, step, setLayout, findSku, approve, reject, ackAlert, snapshot, history, stats, ros, _grids: () => G };
 }

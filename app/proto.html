@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>FC-01 환경 시안 · 정밀 스타일라이즈드</title>
+    <link rel="stylesheet" href="/src/tokens.css" />
+    <style>
+      html, body { margin: 0; height: 100%; background: var(--bg, #0a0a0b); color: var(--text, #f2f2f3); font-family: var(--font, system-ui); overflow: hidden; }
+      #view { position: fixed; inset: 0; }
+      #view canvas { display: block; }
+      #views { position: fixed; top: 14px; left: 14px; display: flex; gap: 6px; z-index: 2; }
+      #views button {
+        font: 600 12px var(--font, system-ui); color: var(--text-2, #8a8f98); background: rgba(18, 18, 20, 0.86);
+        border: 1px solid var(--border-2, #2e3034); border-radius: 8px; padding: 6px 11px; cursor: pointer; backdrop-filter: blur(4px);
+      }
+      #views button:hover { color: var(--text, #f2f2f3); background: var(--surface-3, #1e1f22); }
+      #views button.on { color: var(--text, #f2f2f3); border-color: var(--accent, #ff7a1a); }
+      #views button:focus-visible { outline: 2px solid var(--accent, #ff7a1a); outline-offset: 2px; }
+      .foot { position: fixed; bottom: 12px; font: 500 11px var(--font, system-ui); color: var(--text-2, #8a8f98); letter-spacing: 0.02em; z-index: 2; pointer-events: none; }
+      #cap { left: 14px; }
+      #stats { right: 14px; font-family: var(--mono, ui-monospace); color: var(--text-3, #62666e); }
+    </style>
+  </head>
+  <body>
+    <div id="view" aria-label="FC-01 3D 환경 시안"></div>
+    <nav id="views" aria-label="시점 전환"></nav>
+    <div id="cap" class="foot">FC-01 환경 시안 · 정밀 스타일라이즈드</div>
+    <div id="stats" class="foot"></div>
+    <script type="module" src="/src/proto/main.js"></script>
+  </body>
+</html>
